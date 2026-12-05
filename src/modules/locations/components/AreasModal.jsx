@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Save, Check, Sparkles, ListPlus, Wand2 } from 'lucide-react';
+import { Plus, Save, Check, Sparkles, ListPlus, Wand2, Download } from 'lucide-react';
 import { Modal, LoadingSpinner, EmptyState, FieldError } from '@shared/ui';
 import { notifySuccess, notifyError } from '@shared/services/toast.service';
 import { parseApiError } from '@shared/utils/apiMessage.js';
@@ -8,6 +8,7 @@ import { useConfirm } from '@shared/hooks/useConfirm';
 import { locationsApi } from '@modules/locations/api/locations.api';
 import { StatusToggle, PriceInput, MoveButtons, parsePriceDraft, formatPrice } from './LocationControls';
 import { SabilTestButton } from './SabilTestButton';
+import { SabilImportPanel } from './SabilImportPanel';
 
 const draftOf = (a) => ({
   name_ar: a.name_ar || '',
@@ -40,6 +41,7 @@ export function AreasModal({ open, city, onClose, onChanged, sabilAvailable, onA
   const [addError, setAddError] = useState('');
   const [suggest, setSuggest] = useState(null); // response of /sabil-suggestions
   const [suggestError, setSuggestError] = useState('');
+  const [importOpen, setImportOpen] = useState(false);
 
   const cityId = city?.id;
   const key = ['locations', 'areas', cityId];
@@ -63,6 +65,7 @@ export function AreasModal({ open, city, onClose, onChanged, sabilAvailable, onA
       setBulkText('');
       setBulkOpen(false);
       setAddError('');
+      setImportOpen(false);
     }
   }, [open]);
 
@@ -221,7 +224,7 @@ export function AreasModal({ open, city, onClose, onChanged, sabilAvailable, onA
               </button>
               <button
                 type="button"
-                className="btn-secondary text-sm flex-1 inline-flex items-center justify-center gap-1.5"
+                className="btn-secondary text-sm flex-1 inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                 onClick={() => {
                   setBulkOpen((v) => !v);
                   setAddError('');
@@ -239,6 +242,16 @@ export function AreasModal({ open, city, onClose, onChanged, sabilAvailable, onA
             {areas.length} منطقة · {areas.filter((a) => a.is_active).length} متاحة
           </p>
           <div className="flex flex-wrap gap-2">
+            {sabilAvailable && (
+              <button
+                type="button"
+                className="btn-secondary text-sm inline-flex items-center gap-1.5"
+                onClick={() => setImportOpen((v) => !v)}
+                aria-expanded={importOpen}
+              >
+                <Download size={15} /> استيراد من درب السبيل
+              </button>
+            )}
             {sabilAvailable && onAutoMatch && (
               <button
                 type="button"
@@ -263,6 +276,16 @@ export function AreasModal({ open, city, onClose, onChanged, sabilAvailable, onA
             )}
           </div>
         </div>
+
+        {importOpen && (
+          <SabilImportPanel
+            cityId={cityId}
+            cityName={city?.name_ar}
+            areas={areas}
+            onAdded={changed}
+            onClose={() => setImportOpen(false)}
+          />
+        )}
 
         {suggestError && <p className="text-sm text-red-600">{suggestError}</p>}
         {suggest && (

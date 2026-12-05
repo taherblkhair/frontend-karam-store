@@ -12,7 +12,8 @@ export const locationsApi = {
 
   listAreas: (cityId) => api.get(`${cities}/${cityId}/areas`),
   createArea: (cityId, data) => api.post(`${cities}/${cityId}/areas`, data),
-  bulkCreateAreas: (cityId, names) => api.post(`${cities}/${cityId}/areas/bulk`, { names }),
+  bulkCreateAreas: (cityId, names, { sabilNames = false } = {}) =>
+    api.post(`${cities}/${cityId}/areas/bulk`, { names, ...(sabilNames ? { sabil_names: true } : {}) }),
   reorderAreas: (cityId, ids) => api.put(`${cities}/${cityId}/areas/reorder`, { ids }),
   updateArea: (id, data) => api.patch(`${areas}/${id}`, data),
 

@@ -96,3 +96,16 @@ export function parsePriceDraft(value) {
 }
 
 export const formatPrice = (n) => (n == null ? '' : String(Number(n)));
+
+/** Same normalization as the server: «أبو سليم» = «ابو سليم», «مصراتة» = «مصراته». */
+export const nameKey = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .trim();

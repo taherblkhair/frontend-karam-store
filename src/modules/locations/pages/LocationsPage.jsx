@@ -14,6 +14,7 @@ import {
   SabilBadge,
   parsePriceDraft,
   formatPrice,
+  nameKey as norm,
 } from '@modules/locations/components/LocationControls';
 import { CityFormModal } from '@modules/locations/components/CityFormModal';
 import { AreasModal } from '@modules/locations/components/AreasModal';
@@ -26,15 +27,6 @@ const FILTERS = [
   { value: 'unmapped', label: 'غير مربوطة بدرب السبيل' },
 ];
 
-/** Same normalization as the server: «أبو سليم» finds «ابو سليم». */
-const norm = (s) =>
-  String(s || '')
-    .toLowerCase()
-    .replace(/[ً-ْـ]/g, '')
-    .replace(/[أإآٱ]/g, 'ا')
-    .replace(/ى/g, 'ي')
-    .replace(/ة/g, 'ه')
-    .trim();
 
 export default function LocationsPage() {
   const queryClient = useQueryClient();
