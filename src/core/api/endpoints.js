@@ -29,6 +29,12 @@ export const endpoints = {
   settings: '/settings',
   cities: '/cities',
   shippingRates: '/shipping-rates',
+  locations: {
+    cities: '/locations/cities',
+    areas: '/locations/areas',
+    sabilDictionary: '/locations/sabil/dictionary',
+    sabilValidate: '/locations/sabil/validate',
+  },
   push: {
     config: '/notifications/push/config',
     subscriptions: '/notifications/push/subscriptions',

@@ -120,6 +120,7 @@ const SettingsPage = lazyPage(() => import('@modules/settings/pages/SettingsPage
 const UsersPage = lazyPage(() => import('@modules/users/pages/UsersPage'));
 const POSPage = lazyPage(() => import('@modules/sales/pages/POSPage'));
 const NotificationsPage = lazyPage(() => import('@modules/notifications/pages/NotificationsPage'));
+const LocationsPage = lazyPage(() => import('@modules/locations/pages/LocationsPage'));
 
 function PageFallback() {
   return (
@@ -214,6 +215,7 @@ export function AppRouter() {
               <Route path="reports/stock-availability" element={<StockAvailabilityReportPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="locations" element={<LocationsPage />} />
               <Route path="pos" element={<POSPage />} />
               <Route path="*" element={<NotFoundPage bare />} />
             </Route>

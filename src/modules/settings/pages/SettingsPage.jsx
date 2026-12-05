@@ -1,5 +1,6 @@
 import { resolveMediaUrl } from '@core/api/config.js';
 import { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Store,
@@ -7,8 +8,6 @@ import {
   Coins,
   Truck,
   Save,
-  Search,
-  Check,
   MapPin,
   Share2,
   Construction,
@@ -112,21 +111,11 @@ export default function SettingsPage() {
   const [tab, setTab] = useState('identity');
   const [form, setForm] = useState({});
   const [savedSnapshot, setSavedSnapshot] = useState('');
-  const [rateDrafts, setRateDrafts] = useState({});
-  const [citySearch, setCitySearch] = useState('');
-  const [savingCityId, setSavingCityId] = useState(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-settings'],
     queryFn: () => settingsApi.get(),
   });
-
-  const { data: citiesData, isLoading: citiesLoading } = useQuery({
-    queryKey: ['cities-admin'],
-    queryFn: () => settingsApi.cities(),
-  });
-
-  const cities = citiesData?.data || [];
 
   useEffect(() => {
     if (!data?.data) return;
@@ -139,47 +128,12 @@ export default function SettingsPage() {
     setSavedSnapshot(JSON.stringify(next));
   }, [data]);
 
-  useEffect(() => {
-    const list = citiesData?.data;
-    if (!list?.length) return;
-    setRateDrafts((prev) => {
-      const next = { ...prev };
-      list.forEach((c) => {
-        if (next[c.id] === undefined) {
-          next[c.id] = c.shipping_price != null ? String(c.shipping_price) : '';
-        }
-      });
-      return next;
-    });
-  }, [citiesData]);
-
   const { formError, clearErrors, applyApiError } = useFormErrors();
 
   const isDirty = useMemo(
     () => savedSnapshot !== '' && JSON.stringify(form) !== savedSnapshot,
     [form, savedSnapshot]
   );
-
-  const dirtyRates = useMemo(() => {
-    const ids = [];
-    cities.forEach((c) => {
-      const draft = rateDrafts[c.id];
-      if (draft === undefined) return;
-      const current = c.shipping_price != null ? String(c.shipping_price) : '';
-      if (String(draft) !== current) ids.push(c.id);
-    });
-    return ids;
-  }, [cities, rateDrafts]);
-
-  const filteredCities = useMemo(() => {
-    const q = citySearch.trim().toLowerCase();
-    if (!q) return cities;
-    return cities.filter(
-      (c) =>
-        c.name_ar?.toLowerCase().includes(q)
-        || c.name_en?.toLowerCase().includes(q)
-    );
-  }, [cities, citySearch]);
 
   const updateMutation = useMutation({
     mutationFn: settingsApi.update,
@@ -200,16 +154,6 @@ export default function SettingsPage() {
     },
   });
 
-  const shippingMutation = useMutation({
-    mutationFn: settingsApi.updateShippingRate,
-    onSuccess: (res) => {
-      queryClient.invalidateQueries(['cities-admin']);
-      notifySuccess(res);
-    },
-    onError: notifyError,
-    onSettled: () => setSavingCityId(null),
-  });
-
   const setField = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
   // Reset scroll when switching tabs so sticky footer doesn't trap mid-page focus
@@ -227,36 +171,6 @@ export default function SettingsPage() {
       if (payload[key] != null) payload[key] = String(payload[key]).trim();
     }
     updateMutation.mutate(payload);
-  };
-
-  const saveCityRate = (cityId) => {
-    const price = parseFloat(rateDrafts[cityId]);
-    if (Number.isNaN(price) || price < 0) {
-      return notifyError({ message: 'أدخل سعر شحن صالحاً' });
-    }
-    setSavingCityId(cityId);
-    shippingMutation.mutate({ city_id: cityId, price });
-  };
-
-  const saveAllDirtyRates = async () => {
-    if (!dirtyRates.length) return;
-    try {
-      for (const cityId of dirtyRates) {
-        const price = parseFloat(rateDrafts[cityId]);
-        if (Number.isNaN(price) || price < 0) {
-          notifyError({ message: 'تحقق من أسعار الشحن المدخلة' });
-          return;
-        }
-        setSavingCityId(cityId);
-        await settingsApi.updateShippingRate({ city_id: cityId, price });
-      }
-      queryClient.invalidateQueries(['cities-admin']);
-      notifySuccess({ message: `تم حفظ ${dirtyRates.length} سعر توصيل` });
-    } catch (err) {
-      notifyError(err);
-    } finally {
-      setSavingCityId(null);
-    }
   };
 
   if (isLoading) return <LoadingSpinner />;
@@ -328,11 +242,6 @@ export default function SettingsPage() {
             >
               <Icon size={16} />
               {t.label}
-              {t.id === 'shipping' && dirtyRates.length > 0 ? (
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${active ? 'bg-white/20' : 'bg-amber-100 text-amber-800'}`}>
-                  {dirtyRates.length}
-                </span>
-              ) : null}
             </button>
           );
         })}
@@ -569,110 +478,25 @@ export default function SettingsPage() {
         </form>
       )}
 
-      {/* Shipping cities */}
+      {/* Shipping prices now live with the cities they belong to */}
       {tab === 'shipping' && (
-        <div className="card overflow-hidden">
-          <div className="p-5 border-b border-gray-100 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+        <div className="card p-6 space-y-3">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-lg bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 flex items-center justify-center shrink-0">
+              <MapPin size={18} />
+            </div>
             <div>
-              <h2 className="font-bold text-lg">أسعار التوصيل حسب المدينة</h2>
+              <h2 className="font-bold text-lg">أسعار التوصيل</h2>
               <p className="text-sm text-gray-500 mt-0.5">
-                {cities.length} مدينة · غيّر السعر ثم احفظ
+                أسعار التوصيل تُدار الآن مع المدن والمناطق: إضافة مدينة أو منطقة، سعر لكل مدينة وسعر خاص لأي منطقة،
+                وربط الأسماء مع درب السبيل.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-[200px] flex-1 sm:flex-none">
-                <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                <input
-                  className="input pr-9"
-                  placeholder="بحث عن مدينة..."
-                  value={citySearch}
-                  onChange={(e) => setCitySearch(e.target.value)}
-                />
-              </div>
-              {dirtyRates.length > 0 && (
-                <button
-                  type="button"
-                  className="btn-primary text-sm"
-                  onClick={saveAllDirtyRates}
-                  disabled={savingCityId != null}
-                >
-                  <Save size={16} />
-                  حفظ الكل ({dirtyRates.length})
-                </button>
-              )}
-            </div>
           </div>
-
-          {citiesLoading ? (
-            <div className="p-8"><LoadingSpinner /></div>
-          ) : !filteredCities.length ? (
-            <div className="p-10 text-center text-gray-500">
-              <MapPin className="mx-auto mb-2 text-gray-400" size={28} />
-              {cities.length ? 'لا توجد نتائج للبحث' : 'لا توجد مدن بعد. أعد تشغيل الخادم لتحميل المدن الافتراضية.'}
-            </div>
-          ) : (
-            <div className="divide-y divide-gray-100 dark:divide-gray-700 max-h-[28rem] overflow-y-auto">
-              {filteredCities.map((city) => {
-                const dirty = dirtyRates.includes(city.id);
-                const saving = savingCityId === city.id;
-                return (
-                  <div
-                    key={city.id}
-                    className={`flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-3.5 ${
-                      dirty ? 'bg-amber-50/60 dark:bg-amber-900/10' : ''
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <div className="w-9 h-9 rounded-lg bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 flex items-center justify-center shrink-0">
-                        <MapPin size={16} />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-medium truncate">{city.name_ar}</p>
-                        {city.name_en ? (
-                          <p className="text-xs text-gray-400 truncate">{city.name_en}</p>
-                        ) : null}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 sm:justify-end">
-                      <div className="relative">
-                        <input
-                          className={`input w-28 text-center pl-10 ${dirty ? 'border-amber-400 ring-1 ring-amber-200' : ''}`}
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={rateDrafts[city.id] ?? ''}
-                          onChange={(e) =>
-                            setRateDrafts((prev) => ({ ...prev, [city.id]: e.target.value }))
-                          }
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              saveCityRate(city.id);
-                            }
-                          }}
-                        />
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">
-                          د.ل
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        className={`text-sm px-3 py-2 rounded-lg inline-flex items-center gap-1.5 transition ${
-                          dirty
-                            ? 'btn-primary'
-                            : 'btn-secondary opacity-60'
-                        }`}
-                        disabled={!dirty || saving}
-                        onClick={() => saveCityRate(city.id)}
-                      >
-                        {saving ? '...' : dirty ? <><Save size={14} /> حفظ</> : <><Check size={14} /> تم</>}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <Link to="/admin/locations" className="btn-primary inline-flex">
+            <MapPin size={16} /> فتح «المدن والمناطق»
+          </Link>
+          <p className="text-xs text-gray-400">الحد الأدنى للتوصيل (لمدينة بدون سعر) يبقى في تبويب «العملة».</p>
         </div>
       )}
 

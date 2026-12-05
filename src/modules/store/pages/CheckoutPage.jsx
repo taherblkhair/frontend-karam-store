@@ -472,7 +472,12 @@ export default function CheckoutPage() {
     label: c.name_ar,
     hint: c.shipping_price != null ? `شحن ${c.shipping_price} د.ل` : undefined,
   }));
-  const areaOptions = areas.map((a) => ({ value: a.id, label: a.name_ar }));
+  // An area with its own delivery price says so, like the city list does
+  const areaOptions = areas.map((a) => ({
+    value: a.id,
+    label: a.name_ar,
+    hint: a.shipping_price != null ? `شحن ${a.shipping_price} د.ل` : undefined,
+  }));
 
   const shippingKnown = Boolean(form.city_id) && !shippingError;
   const total = subtotal + (shippingKnown ? shippingCost : 0);

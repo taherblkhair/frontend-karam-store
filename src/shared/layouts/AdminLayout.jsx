@@ -2,7 +2,7 @@ import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-do
 import {
   LayoutDashboard, Package, FolderTree, Warehouse, ShoppingBag,
   Users, UserCog, BarChart3, Settings, LogOut, Menu, Monitor, Truck, ShoppingCart, Image, Tag, X,
-  BadgePercent, Bell,
+  BadgePercent, Bell, MapPin,
 } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@core/auth/AuthContext';
@@ -24,6 +24,7 @@ const adminLinks = [
   { to: '/admin/campaigns', icon: BadgePercent, label: 'حملات التخفيضات' },
   { to: '/admin/orders', icon: ShoppingBag, label: 'الطلبات' },
   { to: '/admin/customers', icon: Users, label: 'العملاء' },
+  { to: '/admin/locations', icon: MapPin, label: 'المدن والمناطق', permission: 'locations.manage' },
   { to: '/admin/users', icon: UserCog, label: 'المستخدمون', permission: 'users.manage' },
   { to: '/admin/reports', icon: BarChart3, label: 'التقارير' },
   { to: '/admin/notifications', icon: Bell, label: 'الإشعارات' },
