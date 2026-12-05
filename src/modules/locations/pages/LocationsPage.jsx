@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Edit, MapPin, Save, Check } from 'lucide-react';
+import { Plus, Edit, MapPin, Save, Check, Wand2 } from 'lucide-react';
 import { LoadingSpinner, EmptyState } from '@shared/ui';
 import { SearchInput } from '@shared/components/ListControls';
 import { TableScroll } from '@shared/components/TableScroll';
@@ -17,6 +17,7 @@ import {
 } from '@modules/locations/components/LocationControls';
 import { CityFormModal } from '@modules/locations/components/CityFormModal';
 import { AreasModal } from '@modules/locations/components/AreasModal';
+import { AutoMatchModal } from '@modules/locations/components/AutoMatchModal';
 
 const FILTERS = [
   { value: '', label: 'كل المدن' },
@@ -45,6 +46,7 @@ export default function LocationsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [areasCity, setAreasCity] = useState(null);
+  const [matchCityId, setMatchCityId] = useState(undefined); // undefined = closed, null = all cities
 
   const { data, isLoading } = useQuery({
     queryKey: ['locations', 'cities'],
@@ -245,7 +247,16 @@ export default function LocationsPage() {
               </option>
             ))}
           </select>
-          <button type="button" onClick={() => openForm()} className="btn-primary w-full sm:w-auto">
+          {sabilAvailable && (
+            <button
+              type="button"
+              onClick={() => setMatchCityId(null)}
+              className="btn-secondary w-full sm:w-auto inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+            >
+              <Wand2 size={18} /> مطابقة مع درب السبيل
+            </button>
+          )}
+          <button type="button" onClick={() => openForm()} className="btn-primary w-full sm:w-auto whitespace-nowrap">
             <Plus size={18} /> إضافة مدينة
           </button>
         </div>
@@ -389,6 +400,25 @@ export default function LocationsPage() {
         sabilAvailable={sabilAvailable}
         onClose={() => setAreasCity(null)}
         onChanged={refresh}
+        onAutoMatch={(id) => setMatchCityId(id)}
+      />
+      <AutoMatchModal
+        open={matchCityId !== undefined}
+        cityId={matchCityId}
+        title={
+          matchCityId
+            ? `مطابقة مناطق ${cities.find((c) => c.id === matchCityId)?.name_ar || ''} مع درب السبيل`
+            : undefined
+        }
+        onClose={() => setMatchCityId(undefined)}
+        onApplied={() => {
+          refresh();
+          queryClient.invalidateQueries({ queryKey: ['locations', 'areas'] });
+        }}
+        onOpenCity={(id) => {
+          setMatchCityId(undefined);
+          setAreasCity(cities.find((c) => c.id === id) || null);
+        }}
       />
     </div>
   );

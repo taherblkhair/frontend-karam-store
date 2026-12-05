@@ -1,7 +1,7 @@
 import api from '@core/api/axios';
 import { endpoints } from '@core/api/endpoints';
 
-const { cities, areas, sabilDictionary, sabilValidate } = endpoints.locations;
+const { cities, areas, sabilDictionary, sabilValidate, sabilAutoMatch } = endpoints.locations;
 
 export const locationsApi = {
   listCities: (params) => api.get(cities, { params }),
@@ -19,6 +19,9 @@ export const locationsApi = {
   sabilDictionary: (refresh = false) => api.get(sabilDictionary, { params: refresh ? { refresh: 1 } : {} }),
   sabilSuggestions: (cityId) => api.get(`${cities}/${cityId}/sabil-suggestions`),
   sabilValidate: (city, area) => api.post(sabilValidate, { city, area }),
+  /** apply=false → preview only */
+  sabilAutoMatch: ({ city_id = null, apply = false } = {}) =>
+    api.post(sabilAutoMatch, { city_id, apply }),
 };
 
 /** Every query that shows cities/areas/prices somewhere — refreshed after any change here. */

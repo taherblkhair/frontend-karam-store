@@ -34,6 +34,7 @@ export const endpoints = {
     areas: '/locations/areas',
     sabilDictionary: '/locations/sabil/dictionary',
     sabilValidate: '/locations/sabil/validate',
+    sabilAutoMatch: '/locations/sabil/auto-match',
   },
   push: {
     config: '/notifications/push/config',

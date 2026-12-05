@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Save, Check, Sparkles, ListPlus } from 'lucide-react';
+import { Plus, Save, Check, Sparkles, ListPlus, Wand2 } from 'lucide-react';
 import { Modal, LoadingSpinner, EmptyState, FieldError } from '@shared/ui';
 import { notifySuccess, notifyError } from '@shared/services/toast.service';
 import { parseApiError } from '@shared/utils/apiMessage.js';
@@ -28,7 +28,7 @@ const changesOf = (a, d) => {
  * Areas of one city: add (one or many), rename, Darb name, own price, enable/disable, order.
  * Nothing is ever deleted — a disabled area disappears from checkout, old orders keep it.
  */
-export function AreasModal({ open, city, onClose, onChanged, sabilAvailable }) {
+export function AreasModal({ open, city, onClose, onChanged, sabilAvailable, onAutoMatch }) {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const [drafts, setDrafts] = useState({});
@@ -239,6 +239,18 @@ export function AreasModal({ open, city, onClose, onChanged, sabilAvailable }) {
             {areas.length} منطقة · {areas.filter((a) => a.is_active).length} متاحة
           </p>
           <div className="flex flex-wrap gap-2">
+            {sabilAvailable && onAutoMatch && (
+              <button
+                type="button"
+                className="btn-secondary text-sm inline-flex items-center gap-1.5"
+                onClick={() => {
+                  onClose();
+                  onAutoMatch(cityId);
+                }}
+              >
+                <Wand2 size={15} /> مطابقة تلقائية
+              </button>
+            )}
             {sabilAvailable && (
               <button type="button" className="btn-secondary text-sm inline-flex items-center gap-1.5" onClick={loadSuggestions}>
                 <Sparkles size={15} /> اقتراحات درب السبيل
